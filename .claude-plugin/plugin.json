@@ -1,0 +1,23 @@
+{
+  "name": "crew-manager",
+  "displayName": "iStep Crew Manager",
+  "version": "0.1.0",
+  "description": "Run several AI agents like a small company: a task ledger plus the management rules that stop loops, duplicate work, unproven \"done\" claims and review pile-ups, and a linter for worker briefs. Free, by iStep.",
+  "author": {
+    "name": "iStep",
+    "url": "https://istep.dev"
+  },
+  "homepage": "https://github.com/iStep-AI/crew-manager",
+  "repository": "https://github.com/iStep-AI/crew-manager",
+  "license": "MIT",
+  "keywords": [
+    "agents",
+    "multi-agent",
+    "orchestration",
+    "delegation",
+    "subagents",
+    "task-ledger",
+    "project-management",
+    "llm-ops"
+  ]
+}

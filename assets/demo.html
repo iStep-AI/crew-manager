@@ -1,0 +1,31 @@
+<html><body style="margin:0;background:#0b0f14">
+<style>
+.win{width:1180px;margin:0;padding:0;background:#0d1117;border-radius:12px;overflow:hidden;font-family:ui-monospace,Menlo,'SF Mono',monospace;color:#c9d1d9}
+.bar{background:#161b22;padding:12px 16px;display:flex;gap:8px;align-items:center;border-bottom:1px solid #30363d}
+.dot{width:12px;height:12px;border-radius:50%}
+.title{margin-left:12px;color:#8b949e;font-size:14px}
+pre{margin:0;padding:20px 24px;font-size:15px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.cmd{color:#7ee787;font-weight:700}.hdr{color:#58a6ff;font-weight:700}.refused{color:#ff7b72}.flag{color:#e3b341}
+</style>
+<div class="win"><div class="bar"><div class="dot" style="background:#ff5f56"></div><div class="dot" style="background:#ffbd2e"></div><div class="dot" style="background:#27c93f"></div><div class="title">crew.py: one night, 8 tasks, 4 agents, lead's 02:30 round</div></div>
+<pre><span class="cmd">$ crew.py done T5 --evidence "QA passed"</span>
+<span class="refused">REFUSED T5: "QA passed" is a claim, not evidence. Done means seen working: attach the test output, command or page, e.g. --evidence "pytest -q: 14 passed" or "opened /pricing, 3 plans shown"</span>
+
+<span class="cmd">$ crew.py sweep</span>
+<span class="hdr">SWEEP 2026-12-27 02:30: 6 thing(s) to act on now</span>
+1. <span style="color:#ff7b72;font-weight:700">ANSWER</span>    T4 (pat) "Pick payment retry policy" asks, 2h40m ago: "Retry failed payments 3 times or 5? Both pass tests; which one do we ship?"
+2. <span style="color:#ffa657;font-weight:700">PROOF</span>     T5 (rex) "Update pricing page copy" tried to close 1h15m ago without proof (refused): ask for the command output or page it saw
+3. <span style="color:#d2a8ff;font-weight:700">LOOP</span>      T3 (sam) "Fix login redirect on mobile" has 5 sessions/notes with no evidence: split it, give exact files and the fix, or reassign. Do not resend it unchanged
+4. <span style="color:#e3b341;font-weight:700">STALE</span>     T6 (pat) "Summarize competitor pricing" has had no activity for 4h20m: check on it or reassign
+5. <span style="color:#79c0ff;font-weight:700">DUPLICATE</span> T7 "Summarize competitor pricing page" looks like a duplicate of T6 "Summarize competitor pricing" under the same parent: keep one, fail the other
+6. <span style="color:#f778ba;font-weight:700">SPEND</span>     sam has spent $7.40 today, budget $5.00: pause or move work to a cheaper model
+
+<span class="cmd">$ crew.py status</span>
+<span class="hdr">CREW STATUS 2026-12-27 02:30  7 open  (1 done, 1 escalated, 3 in_progress, 2 open, 1 waiting_human)</span>
+T1   open          dana      high    Launch week prep
+T3   in_progress   sam       high    Fix login redirect on mobile &lt;T1 <span class="flag">[LOOPING]</span>
+T4   escalated     pat       normal  Pick payment retry policy &lt;T1 <span class="flag">[ESCALATED]</span>
+T5   in_progress   rex       normal  Update pricing page copy &lt;T1 <span class="flag">[UNPROVEN-CLAIM]</span>
+T6   in_progress   pat       normal  Summarize competitor pricing &lt;T1 <span class="flag">[STALE]</span>
+T7   open          dana      normal  Summarize competitor pricing page &lt;T1 <span class="flag">[DUPLICATE-OF-T6]</span>
+T8   waiting_human rex       normal  Connect shop account (needs owner sign-in) &lt;T1 due 12-28 23:59 <span class="flag">[WAITING-ON-HUMAN]</span></pre></div></body></html>

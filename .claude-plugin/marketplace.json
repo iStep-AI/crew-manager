@@ -1,0 +1,8 @@
+{
+  "name": "istep-crew-manager",
+  "description": "iStep Crew Manager: run several AI agents like a small company, with a task ledger and a brief linter.",
+  "owner": { "name": "iStep", "url": "https://istep.dev" },
+  "plugins": [
+    { "name": "crew-manager", "source": "./", "description": "A task ledger plus the management rules that stop loops, duplicate work and unproven done claims, and a linter for worker briefs." }
+  ]
+}
