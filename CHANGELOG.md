@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.3 (2026-12-27)
+- A task waiting for the lead's test review can no longer be handed off, escalated or parked, and `done` refuses while a review record is unresolved, whatever the task's status.
+
 ## 0.1.2 (2026-12-27)
 - Same code as 0.1.1, republished without Python bytecode files (ClawHub rejects `.pyc`, so 0.1.1 never went public).
 

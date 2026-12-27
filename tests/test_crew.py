@@ -311,6 +311,32 @@ class TestDone(CrewCase):
         self.assertIn("REFUSED", err)
         self.assertEqual(self.ledger()["tasks"]["T1"]["status"], "needs_review")
 
+    def test_handoff_escalate_wait_cannot_reopen_a_review_blocked_task(self):
+        # SDI-4 (0.1.2 scan): needs_review -> handoff -> done must not skip the lead's review
+        self.ok("done", "T1", "--evidence", "pytest -q: 14 passed", "--tests-edited")
+        for cmd in (("handoff", "T1", "--to", "pat", "--note", "x"),
+                    ("escalate", "T1", "--question", "can I close this?"),
+                    ("wait", "T1", "--on", "owner", "--reason", "x")):
+            rc, _, err = self.crew(*cmd)
+            self.assertEqual(rc, 2, cmd)
+            self.assertIn("waiting for the lead", err)
+            self.assertEqual(self.ledger()["tasks"]["T1"]["status"], "needs_review", cmd)
+        rc, _, _ = self.crew("done", "T1", "--evidence", "pytest -q: 14 passed")
+        self.assertEqual(rc, 2)
+
+    def test_review_record_survives_a_status_change(self):
+        # even if a ledger file was edited so the task is open again, an unresolved review record blocks done
+        self.ok("done", "T1", "--evidence", "pytest -q: 14 passed", "--tests-edited")
+        path = self.dir / ".crew" / "ledger.json"
+        data = json.loads(path.read_text())
+        data["tasks"]["T1"]["status"] = "open"
+        path.write_text(json.dumps(data))
+        rc, _, err = self.crew("done", "T1", "--evidence", "pytest -q: 14 passed")
+        self.assertEqual(rc, 2)
+        self.assertIn("REFUSED", err)
+        self.ok("done", "T1", "--evidence", "read the test diff", "--lead-approved", "--by", "lead")
+        self.assertEqual(self.ledger()["tasks"]["T1"]["status"], "done")
+
     def test_worker_cannot_self_approve(self):
         self.ok("done", "T1", "--evidence", "pytest -q: 14 passed", "--tests-edited", "--by", "dana")
         rc, _, err = self.crew("done", "T1", "--evidence", "pytest -q: 14 passed", "--lead-approved", "--by", "dana")

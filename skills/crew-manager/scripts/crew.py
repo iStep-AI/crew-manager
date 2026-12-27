@@ -437,10 +437,18 @@ def cmd_note(args, L: Ledger) -> int:
     return 0
 
 
+def refuse_if_in_review(t) -> None:
+    """A task waiting for the lead's test review keeps that status until the lead approves or fails it."""
+    if t["status"] == "needs_review":
+        raise CrewError(f"REFUSED {t['id']}: it is waiting for the lead to review edited tests. "
+                        "The lead approves it (done --lead-approved --by <lead>) or fails it; it cannot be handed off, escalated or parked meanwhile")
+
+
 def cmd_handoff(args, L: Ledger) -> int:
     t = L.get(args.id)
     if t["status"] in TERMINAL:
         raise CrewError(f"{t['id']} is {t['status']}")
+    refuse_if_in_review(t)
     sib = siblings_text(L, t)
     if t.get("parent"):
         print(f"parent {t['parent']} has {len(sib)} other child task(s):")
@@ -466,6 +474,7 @@ def cmd_escalate(args, L: Ledger) -> int:
     t = L.get(args.id)
     if t["status"] in TERMINAL:
         raise CrewError(f"{t['id']} is {t['status']}")
+    refuse_if_in_review(t)
     actor = _actor(args, t)
     t["status"] = "escalated"
     t["escalation"] = {"question": args.question, "by": actor, "at": iso(now()), "answered_at": None, "decision": None}
@@ -493,6 +502,7 @@ def cmd_wait(args, L: Ledger) -> int:
     t = L.get(args.id)
     if t["status"] in TERMINAL:
         raise CrewError(f"{t['id']} is {t['status']}")
+    refuse_if_in_review(t)
     t["status"] = "waiting_human"
     t["wait"] = {"on": args.on, "reason": args.reason, "since": iso(now())}
     if args.deadline:
@@ -533,7 +543,7 @@ def cmd_done(args, L: Ledger) -> int:
     if t["status"] in TERMINAL:
         raise CrewError(f"{t['id']} is already {t['status']}")
     lead = L.config["lead"]
-    if t["status"] == "needs_review" and not args.lead_approved:
+    if (t["status"] == "needs_review" or t.get("review")) and not args.lead_approved:
         raise CrewError(f"REFUSED {t['id']}: existing tests were edited and the lead has not reviewed them yet. "
                         f"The lead reviews the test diff, then runs done with --lead-approved --by {lead}")
     if args.lead_approved and actor != lead:
