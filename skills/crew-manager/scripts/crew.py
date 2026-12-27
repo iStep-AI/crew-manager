@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import argparse
 import difflib
-import importlib.util
 import json
 import os
 import re
+import shlex
 import sys
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -189,14 +189,14 @@ def read_text_arg(value: str | None, file: str | None) -> str:
 
 
 def load_brief_check():
-    here = Path(__file__).resolve().parent
-    for cand in (here / "brief_check.py", here.parent.parent / "brief-check" / "scripts" / "brief_check.py"):
-        if cand.exists():
-            spec = importlib.util.spec_from_file_location("brief_check", cand)
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-            return mod
-    raise CrewError("brief_check.py not found next to crew.py (needed for --gate)")
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    try:
+        import brief_check  # bundled next to this file
+    except ImportError:
+        raise CrewError("brief_check.py not found next to crew.py (needed for --gate)")
+    return brief_check
 
 
 def run_gate(text: str, title: str, repo: str | None = None) -> None:
@@ -293,7 +293,7 @@ def analyze(L: Ledger) -> dict:
         if st == "needs_review":
             add(tid, "review", "NEEDS-LEAD-REVIEW",
                 f'{title} edited existing tests ({t["review"]["reason"]}): review the test diff before approving',
-                f'crew.py done {tid} --evidence "<what you checked>" --lead-approved')
+                "crew.py done %s --evidence \"<what you checked>\" --lead-approved --by %s" % (tid, shlex.quote(str(L.config["lead"]))))
             continue
 
         refused = [e for e in L.events(tid) if e["type"] == "done_refused"]
@@ -310,12 +310,12 @@ def analyze(L: Ledger) -> dict:
             if not t.get("deadline"):
                 add(tid, "wait", "WAIT-NO-DEADLINE",
                     f'{title} waits on {w["on"]} with no deadline: set one, ask once (numbered, with your pick), or fail it',
-                    f"crew.py wait {tid} --on \"{w['on']}\" --reason \"{w['reason']}\" --deadline +2d")
+                    f"crew.py wait {tid} --on {shlex.quote(str(w['on']))} --reason {shlex.quote(str(w['reason']))} --deadline +2d")
             elif parse_time(t["deadline"]) < n:
                 late = human_min(minutes_between(parse_time(t["deadline"]), n))
                 add(tid, "wait", "LAPSED",
                     f'{title} waited on {w["on"]} and the deadline passed {late} ago: fail it plainly ("lapsed: ...")',
-                    f'crew.py fail {tid} --reason "lapsed: no answer from {w["on"]} by {t["deadline"][:10]}"')
+                    "crew.py fail %s --reason %s" % (tid, shlex.quote("lapsed: no answer from %s by %s" % (w["on"], t["deadline"][:10]))))
             else:
                 flags.setdefault(tid, []).append("WAITING-ON-HUMAN")
             continue  # waiting tasks are never stale or looping
@@ -343,7 +343,7 @@ def analyze(L: Ledger) -> dict:
         actions.append({"task": b["id"], "kind": "duplicate", "message":
                         f'{b["id"]} "{b["title"]}" looks like a duplicate of {a["id"]} "{a["title"]}" '
                         f'under the same parent: keep one, fail the other',
-                        "command": f'crew.py fail {b["id"]} --reason "duplicate of {a["id"]}"'})
+                        "command": "crew.py fail %s --reason %s" % (b["id"], shlex.quote("duplicate of %s" % a["id"]))})
 
     # spend vs budget (today)
     budgets = cfg.get("budgets") or {}
@@ -532,6 +532,12 @@ def cmd_done(args, L: Ledger) -> int:
     actor = _actor(args, t)
     if t["status"] in TERMINAL:
         raise CrewError(f"{t['id']} is already {t['status']}")
+    lead = L.config["lead"]
+    if t["status"] == "needs_review" and not args.lead_approved:
+        raise CrewError(f"REFUSED {t['id']}: existing tests were edited and the lead has not reviewed them yet. "
+                        f"The lead reviews the test diff, then runs done with --lead-approved --by {lead}")
+    if args.lead_approved and actor != lead:
+        raise CrewError(f"REFUSED {t['id']}: --lead-approved is for the lead ({lead}), not {actor}. Pass --by {lead} only after you reviewed the test diff")
     prob = evidence_problem(args.evidence)
     if prob:
         L.log("done_refused", t["id"], actor, text=prob)

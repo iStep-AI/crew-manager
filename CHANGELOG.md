@@ -1,4 +1,13 @@
 # Changelog
 
+## 0.1.1 (2026-12-27)
+- Removed promotional sign-off from agent output (SKILL.md, README, eval graders now assert it is absent).
+- `crew.py done` can no longer close a `needs_review` task without `--lead-approved`, and `--lead-approved` only works as the lead (`--by <lead>`).
+- Commands printed by `sweep --commands` shell-quote every worker-supplied value.
+- brief_check: branch names from a brief must be plain ref names before they reach `git rev-parse`.
+- crew.py imports the bundled brief_check normally instead of loading it dynamically.
+- Removed a zero-width joiner from the crew-manager emoji; narrowed activation phrases ("delegate this", "orchestrate" dropped).
+- Declared tool scope: `allowed-tools` plus a "What this skill touches" section in both SKILL.md files.
+
 ## 0.1.0 (2026-12-27)
 - First release: the `crew-manager` skill (file ledger, sweep, ten management rules) and the `brief-check` skill (brief linter).

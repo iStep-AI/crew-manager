@@ -11,7 +11,7 @@ This is the operating model iStep uses to run about ten agents every night, pack
 ## What's in it
 
 - **crew-manager** skill: the ten management rules (each with its one-line reason), the ledger workflow, and a manager-round checklist. Triggers on "manage my agents", "delegate", "agent team", "orchestrate", "multi-agent".
-- **brief-check** skill: write and lint the brief you hand to a worker. Triggers on "write a brief for", "hand this off", "delegate this task".
+- **brief-check** skill: write and lint the brief you hand to a worker. Triggers on "write a brief for", "hand this off", "brief the agent".
 - `scripts/crew.py`: a file-based ledger (`.crew/ledger.json` plus an append-only `events.jsonl`). Commands: `init add start note handoff escalate answer wait resume done fail status sweep children show spend`.
 - `scripts/brief_check.py`: lints a brief for exact branch + head commit, an acceptance line, MUST-NOT-CHANGE examples, a tests statement, open "A or B?" choices, size and local paths. `--repo` also checks the sha is still the branch head.
 
@@ -110,4 +110,4 @@ Everything is local files in `.crew/` and your own agent session. No network cal
 python3 -m unittest discover tests      # offline, about 25 seconds
 ```
 
-MIT licensed. **Built by [iStep](https://istep.dev).** Want iStep to set this up for your team? https://istep.dev/book?ref=istep-crew-manager
+Made by iStep (https://istep.dev). Free, MIT.

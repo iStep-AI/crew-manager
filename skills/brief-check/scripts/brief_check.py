@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -113,7 +114,14 @@ def count_examples(text: str) -> int:
     return count
 
 
+SAFE_REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/@+-]{0,200}")
+
+
 def git_head(repo: str, branch: str):
+    # The branch name comes from the brief text, so only plain ref names reach git
+    # (never an option such as --output=..., never a shell: list args, shell=False).
+    if not SAFE_REF.fullmatch(branch or "") or not os.path.isdir(repo):
+        return None
     for ref in (branch, "origin/" + branch):
         try:
             out = subprocess.run(

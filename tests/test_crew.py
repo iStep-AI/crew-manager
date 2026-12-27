@@ -303,6 +303,27 @@ class TestDone(CrewCase):
         self.assertEqual(self.ledger()["tasks"]["T1"]["status"], "done")
         self.assertIn("nothing to act on", self.sweep())
 
+    def test_needs_review_cannot_be_closed_by_repeating_done(self):
+        # SDI-4: a second plain `done` must not slip past the test-review gate
+        self.ok("done", "T1", "--evidence", "pytest -q: 14 passed", "--tests-edited")
+        rc, _, err = self.crew("done", "T1", "--evidence", "pytest -q: 14 passed")
+        self.assertEqual(rc, 2)
+        self.assertIn("REFUSED", err)
+        self.assertEqual(self.ledger()["tasks"]["T1"]["status"], "needs_review")
+
+    def test_worker_cannot_self_approve(self):
+        self.ok("done", "T1", "--evidence", "pytest -q: 14 passed", "--tests-edited", "--by", "dana")
+        rc, _, err = self.crew("done", "T1", "--evidence", "pytest -q: 14 passed", "--lead-approved", "--by", "dana")
+        self.assertEqual(rc, 2)
+        self.assertIn("for the lead", err)
+        self.assertEqual(self.ledger()["tasks"]["T1"]["status"], "needs_review")
+
+    def test_sweep_review_command_names_the_lead(self):
+        self.ok("done", "T1", "--evidence", "pytest -q: 14 passed", "--tests-edited")
+        self.assertIn("--lead-approved --by lead", self.sweep("--commands"))
+        self.ok("done", "T1", "--evidence", "read the test diff", "--lead-approved", "--by", "lead")
+        self.assertEqual(self.ledger()["tasks"]["T1"]["status"], "done")
+
 
 class TestStatus(CrewCase):
     def test_status_lines_and_filters(self):
@@ -535,6 +556,29 @@ class TestSweepWaiting(CrewCase):
         self.assertIn("LAPSED", out.upper())
         self.assertIn("fail it plainly", out)
 
+    def test_suggested_commands_are_shell_quoted(self):
+        # worker-controlled text must not turn a suggested command into an injection
+        evil_on = 'owner"; touch /tmp/pwned #'
+        evil_reason = "$(touch /tmp/pwned) `id` it's"
+        self.ok("wait", "T1", "--on", evil_on, "--reason", evil_reason)
+        out = self.sweep("--commands")
+        cmd = [l for l in out.splitlines() if "crew.py wait" in l][0].split("-> ", 1)[1]
+        import shlex
+        parts = shlex.split(cmd)  # one shell word each: nothing escapes the quotes
+        self.assertEqual(parts[parts.index("--on") + 1], evil_on)
+        self.assertEqual(parts[parts.index("--reason") + 1], evil_reason)
+        self.assertEqual(parts[-2:], ["--deadline", "+2d"])
+
+    def test_lapsed_command_is_shell_quoted(self):
+        import shlex
+        self.ok("wait", "T1", "--on", "bob; rm -rf ~", "--reason", "x", "--deadline", "+1h")
+        self.at("02:00", 27)
+        cmd = [l for l in self.sweep("--commands").splitlines() if "crew.py fail" in l][0].split("-> ", 1)[1]
+        parts = shlex.split(cmd)
+        self.assertEqual(parts[:3], ["crew.py", "fail", "T1"])
+        self.assertEqual(len(parts), 5)  # crew.py fail T1 --reason <one word>
+        self.assertIn("bob; rm -rf ~", parts[4])
+
 
 class TestSweepOverdueAndProof(CrewCase):
     def test_overdue(self):
@@ -656,3 +700,26 @@ class TestEventsAndDurability(CrewCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestNoPromo(CrewCase):
+    def test_no_promo_line_in_skill_files_or_output(self):
+        for f in list((ROOT / "skills").rglob("*")) + [ROOT / "README.md"]:
+            if f.is_file() and f.suffix in (".md", ".py"):
+                text = f.read_text(encoding="utf-8")
+                self.assertNotIn("istep.dev/book", text, str(f))
+                self.assertNotIn("Want iStep to set this up", text, str(f))
+        self.init()
+        self.assertNotIn("istep.dev/book", self.sweep())
+        self.assertNotIn("istep.dev/book", self.ok("status"))
+
+    def test_skill_md_has_no_zero_width_or_joiner_chars(self):
+        for f in (ROOT / "skills").glob("*/SKILL.md"):
+            for ch in f.read_text(encoding="utf-8"):
+                self.assertNotIn(ch, "\u200b\u200c\u200d\u2060\ufeff", str(f))
+
+    def test_skill_md_declares_scope(self):
+        for f in (ROOT / "skills").glob("*/SKILL.md"):
+            text = f.read_text(encoding="utf-8")
+            self.assertIn("allowed-tools:", text, str(f))
+            self.assertIn("## What this skill touches", text, str(f))

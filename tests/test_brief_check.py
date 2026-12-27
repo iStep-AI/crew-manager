@@ -131,6 +131,15 @@ class RepoVerify(unittest.TestCase):
         finally:
             brief.unlink()
 
+    def test_hostile_branch_names_never_reach_git(self):
+        # the branch comes from the brief text: option-like or odd names are rejected before git runs
+        marker = Path(self.tmp, "pwned")
+        for bad in ("--output=" + str(marker), "-h", "a b", "x;touch " + str(marker), "$(touch x)", "../..", ""):
+            self.assertIsNone(bc.git_head(self.tmp, bad), bad)
+        self.assertFalse(marker.exists())
+        self.assertIsNone(bc.git_head(self.tmp + "-does-not-exist", "fix/thing"))
+        self.assertEqual(bc.git_head(self.tmp, "fix/thing"), self.sha)
+
 
 class Accept(unittest.TestCase):
     def test_missing(self):
