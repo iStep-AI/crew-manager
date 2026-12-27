@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.2 (2026-12-27)
+- Same code as 0.1.1, republished without Python bytecode files (ClawHub rejects `.pyc`, so 0.1.1 never went public).
+
 ## 0.1.1 (2026-12-27)
 - Removed promotional sign-off from agent output (SKILL.md, README, eval graders now assert it is absent).
 - `crew.py done` can no longer close a `needs_review` task without `--lead-approved`, and `--lead-approved` only works as the lead (`--by <lead>`).
