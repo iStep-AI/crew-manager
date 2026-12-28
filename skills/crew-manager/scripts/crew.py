@@ -19,6 +19,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import sys
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -376,11 +377,22 @@ def cmd_init(args, L: Ledger) -> int:
         print(f"ledger already exists at {L.dir} (use --force to reset)")
         return 0
     L.dir.mkdir(parents=True, exist_ok=True)
+    backup = None
+    if args.force and L.events_path.exists():
+        # Never destroy the event history: keep a copy before the reset.
+        stamp = now().strftime("%Y%m%dT%H%M%S")
+        backup = L.events_path.with_name(f"events.jsonl.bak-{stamp}")
+        n = 1
+        while backup.exists():
+            n += 1
+            backup = L.events_path.with_name(f"events.jsonl.bak-{stamp}-{n}")
+        shutil.copy2(L.events_path, backup)
     L.data = {"version": 1, "next_id": 1, "tasks": {}}
     L.save()
     L.config_path.write_text(json.dumps(DEFAULT_CONFIG, indent=2) + "\n", encoding="utf-8")
-    if args.force and L.events_path.exists():
+    if backup is not None:
         L.events_path.unlink()
+        print(f"backed up events to {backup} (restore: copy it back to {L.events_path})")
     L.log("init", actor=L.config["lead"])
     print(f"initialized ledger in {L.dir}")
     return 0

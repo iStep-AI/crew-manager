@@ -303,5 +303,17 @@ class Cli(unittest.TestCase):
         self.assertIn("MUST-NOT-CHANGE", out)
 
 
+class TestSharedCopiesIdentical(unittest.TestCase):
+    """brief_check.py and brief-template.md are bundled in both skills (each skill must stand alone)."""
+
+    def test_duplicated_files_do_not_drift(self):
+        root = Path(__file__).resolve().parent.parent / "skills"
+        pairs = [("scripts", "brief_check.py"), ("references", "brief-template.md")]
+        for sub, name in pairs:
+            a = (root / "crew-manager" / sub / name).read_bytes()
+            b = (root / "brief-check" / sub / name).read_bytes()
+            self.assertEqual(a, b, f"{sub}/{name} differs between crew-manager and brief-check: copy one over the other")
+
+
 if __name__ == "__main__":
     unittest.main()

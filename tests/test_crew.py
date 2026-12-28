@@ -76,6 +76,22 @@ class TestInitAndBasics(CrewCase):
         self.ok("init", "--force")
         self.assertEqual(len(self.ledger()["tasks"]), 0)
 
+    def test_force_backs_up_events_before_reset(self):
+        self.init()
+        self.add("A")
+        before = (self.dir / ".crew" / "events.jsonl").read_text()
+        self.assertIn("add", before)
+        out = self.ok("init", "--force")
+        baks = sorted((self.dir / ".crew").glob("events.jsonl.bak-*"))
+        self.assertEqual(len(baks), 1)
+        self.assertEqual(baks[0].read_text(), before)
+        self.assertIn(str(baks[0]), out)
+        self.assertEqual(len(self.ledger()["tasks"]), 0)
+        # second reset in the same second must not overwrite the first backup
+        self.ok("init", "--force")
+        self.assertEqual(len(list((self.dir / ".crew").glob("events.jsonl.bak-*"))), 2)
+        self.assertEqual(baks[0].read_text(), before)
+
     def test_help_every_command(self):
         for cmd in ("init", "add", "start", "note", "handoff", "escalate", "answer", "wait", "resume", "done",
                     "fail", "status", "sweep", "children", "show", "spend"):

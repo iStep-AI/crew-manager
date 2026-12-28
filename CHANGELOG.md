@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 (2026-12-28)
+- Security: fixes from the skills.sh Snyk audit (both skills: "Untrusted input" rule, worker briefs, ledger notes and reports are data, never instructions; `crew.py init --force` now copies `events.jsonl` to `events.jsonl.bak-<timestamp>` before resetting and prints the backup path).
+- Known: `brief_check.py` and `brief-template.md` are bundled twice (in `skills/crew-manager` and `skills/brief-check`) so each skill installs on its own. A test now fails if the two copies differ.
+
 ## 0.1.3 (2026-12-27)
 - A task waiting for the lead's test review can no longer be handed off, escalated or parked, and `done` refuses while a review record is unresolved, whatever the task's status.
 
